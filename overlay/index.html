@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>HoK Rank Overlay</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #f8fafc; }
+  #card {
+    display: flex; align-items: center; gap: 18px;
+    width: 520px; padding: 14px 18px;
+    background: rgba(9, 14, 28, 0.78);
+    border: 1px solid rgba(255, 209, 102, 0.45);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  #badge { width: 96px; height: 96px; object-fit: contain; flex: none; }
+  #info { flex: 1; min-width: 0; }
+  #rank { font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: 0.3px; }
+  #stars { margin-top: 4px; font-size: 22px; font-weight: 700; color: #ffd166; }
+  #stars small { font-size: 14px; color: #cbd5e1; font-weight: 400; }
+  #stats { margin-top: 8px; display: flex; gap: 16px; font-size: 15px; color: #e2e8f0; }
+  #stats b { color: #fff; font-weight: 700; }
+  .win { color: #4ade80; }
+  .lose { color: #f87171; }
+  #history { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 2px 8px; border-radius: 999px; font-size: 11px;
+    background: rgba(148,163,184,0.18); border: 1px solid rgba(148,163,184,0.3);
+    color: #e2e8f0;
+  }
+  .chip.w { border-color: rgba(74,222,128,0.55); }
+  .chip.l { border-color: rgba(248,113,113,0.55); }
+  #peak {
+    margin-top: 8px; display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border-radius: 12px;
+    background: rgba(30,44,73,0.55); border: 1px solid rgba(138,180,255,0.35);
+  }
+  #peakBadge { width: 34px; height: 34px; object-fit: contain; flex: none; }
+  #peakPoints { font-size: 20px; font-weight: 700; color: #ffd166; }
+  #peakLabel { font-size: 12px; color: #8ab4ff; }
+  #offline { color: #fca5a5; font-size: 13px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="card">
+  <img id="badge" src="" alt="rank">
+  <div id="info">
+    <div id="rank">Menghubungkan...</div>
+    <div id="stars">★ <span id="starValue">0</span> <small id="starExtra"></small></div>
+    <div id="stats">
+      <span>Menang <b id="wins" class="win">0</b></span>
+      <span>Kalah <b id="losses" class="lose">0</b></span>
+      <span>Win rate <b id="rate">0%</b></span>
+    </div>
+    <div id="peak">
+      <img id="peakBadge" src="/assets/ranks/peak" alt="peak">
+      <span id="peakPoints">1200</span>
+      <span id="peakLabel">Peak Points</span>
+    </div>
+    <div id="history"></div>
+    <div id="offline" style="display:none">Server tidak terhubung</div>
+  </div>
+</div>
+<script>
+const badge = document.getElementById('badge');
+const rank = document.getElementById('rank');
+const starsRow = document.getElementById('stars');
+const statsRow = document.getElementById('stats');
+const starValue = document.getElementById('starValue');
+const starExtra = document.getElementById('starExtra');
+const wins = document.getElementById('wins');
+const losses = document.getElementById('losses');
+const rate = document.getElementById('rate');
+const history = document.getElementById('history');
+const peak = document.getElementById('peak');
+const peakPoints = document.getElementById('peakPoints');
+const peakLabel = document.getElementById('peakLabel');
+const offline = document.getElementById('offline');
+
+function show(el, visible) {
+  el.classList.toggle('hidden', !visible);
+}
+
+async function refresh() {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' });
+    if (!res.ok) throw new Error('bad status');
+    const s = await res.json();
+    offline.style.display = 'none';
+    const isPeak = s.mode === 'peak';
+    // Only one mode is shown at a time on the same overlay URL.
+    show(badge, !isPeak);
+    show(rank, !isPeak);
+    show(starsRow, !isPeak);
+    show(statsRow, !isPeak);
+    show(peak, isPeak);
+    show(history, true);
+    if (isPeak) {
+      peakPoints.textContent = s.peak_points;
+      peakLabel.textContent = 'Peak Points';
+      history.innerHTML = (s.peak_history || []).map(h =>
+        '<span class="chip ' + (h.win ? 'w' : 'l') + '">' + h.label + ' · ' + h.time + '</span>'
+      ).join('');
+    } else {
+      rank.textContent = s.rank;
+      starValue.textContent = s.stars;
+      starExtra.textContent = 'bintang';
+      wins.textContent = s.wins;
+      losses.textContent = s.losses;
+      rate.textContent = s.win_rate.toFixed(1) + '%';
+      history.innerHTML = s.history.map(h =>
+        '<span class="chip ' + (h.win ? 'w' : 'l') + '">' + h.label + ' · ' + h.time + '</span>'
+      ).join('');
+      const src = '/assets/ranks/' + s.rank_slug + '?v=' + encodeURIComponent(s.rank_slug + s.stars);
+      if (badge.getAttribute('src') !== src) badge.setAttribute('src', src);
+    }
+  } catch (e) {
+    offline.style.display = 'block';
+  }
+}
+refresh();
+setInterval(refresh, 500);
+</script>
+</body>
+</html>

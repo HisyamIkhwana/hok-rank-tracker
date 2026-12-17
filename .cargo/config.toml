@@ -1,0 +1,4 @@
+[env]
+# Precompiled D3D11 shaders bundled in the repo, so building works without fxc.exe
+# (e.g. with w64devkit). See shaders/README or README.md for details.
+GPUI_SHADERS_DIR = { value = "shaders", relative = true }

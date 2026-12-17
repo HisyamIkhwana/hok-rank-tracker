@@ -1,0 +1,6 @@
+/target/
+/.build-tools/
+/.workbuddy-ai/
+/state.json
+*.log
+.DS_Store
